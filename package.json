@@ -1,0 +1,20 @@
+{
+  "name": "ai-dietitian-monorepo",
+  "version": "0.1.0",
+  "private": true,
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "concurrently -n backend,web -c green,cyan \"npm:dev -w apps/backend\" \"npm:dev -w apps/web\"",
+    "dev:backend": "npm run dev -w apps/backend",
+    "dev:web": "npm run dev -w apps/web",
+    "build": "npm run build -w apps/backend && npm run build -w apps/web",
+    "prisma:generate": "npm run prisma:generate -w apps/backend",
+    "prisma:migrate": "npm run prisma:migrate -w apps/backend"
+  },
+  "devDependencies": {
+    "concurrently": "^9.0.0"
+  }
+}
