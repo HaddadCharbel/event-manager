@@ -1,0 +1,177 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Gender {
+  MALE
+  FEMALE
+  OTHER
+}
+
+enum Goal {
+  LOSE_WEIGHT
+  GAIN_WEIGHT
+  GAIN_MUSCLE
+  MAINTAIN
+}
+
+enum ActivityLevel {
+  SEDENTARY
+  LIGHT
+  MODERATE
+  ACTIVE
+}
+
+enum PlanItemType {
+  MORNING_ROUTINE
+  COFFEE
+  BREAKFAST
+  SNACK_MID_MORNING
+  LUNCH
+  SNACK_AFTERNOON
+  DINNER
+  WATER
+  EXERCISE
+}
+
+enum PlanItemStatus {
+  SCHEDULED
+  DONE
+  SKIPPED
+}
+
+enum SubscriptionStatus {
+  NONE
+  TRIALING
+  ACTIVE
+  PAST_DUE
+  CANCELED
+}
+
+model User {
+  id                  String               @id @default(cuid())
+  email               String               @unique
+  passwordHash        String
+  createdAt           DateTime             @default(now())
+  updatedAt           DateTime             @updatedAt
+  profile             Profile?
+  planDays            PlanDay[]
+  planItems           PlanItem[]
+  weightLogs          WeightLog[]
+  mealScans           MealScan[]
+  notificationTokens  NotificationToken[]
+  subscriptions       Subscription[]
+  cheatDays           CheatDay[]
+  subscriptionStatus  SubscriptionStatus    @default(NONE)
+}
+
+model Profile {
+  id                      String         @id @default(cuid())
+  user                    User           @relation(fields: [userId], references: [id])
+  userId                  String         @unique
+  fullName                String
+  age                     Int
+  gender                  Gender
+  heightCm                Int
+  weightKg                Float
+  goal                    Goal
+  activityLevel           ActivityLevel
+  wakeTime                String         // e.g., "07:00"
+  sleepTime               String         // e.g., "23:00"
+  drinksCoffee            Boolean
+  drinksAlcohol           Boolean
+  alcoholGlassesPerDay    Int?           @default(0)
+  exercises               Boolean
+  exercisePerWeek         Int?           @default(0)
+  dietaryPreferences      String?        // free text, e.g., "vegan, halal"
+}
+
+model PlanDay {
+  id             String      @id @default(cuid())
+  user           User        @relation(fields: [userId], references: [id])
+  userId         String
+  date           DateTime
+  calorieTarget  Int
+  items          PlanItem[]
+  @@unique([userId, date])
+}
+
+model PlanItem {
+  id           String        @id @default(cuid())
+  user         User          @relation(fields: [userId], references: [id])
+  userId       String
+  planDay      PlanDay?      @relation(fields: [planDayId], references: [id])
+  planDayId    String?
+  type         PlanItemType
+  title        String
+  time         String         // HH:mm
+  calories     Int            @default(0)
+  imageUrl     String?
+  status       PlanItemStatus @default(SCHEDULED)
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
+}
+
+model WeightLog {
+  id        String   @id @default(cuid())
+  user      User     @relation(fields: [userId], references: [id])
+  userId    String
+  date      DateTime
+  weightKg  Float
+  @@unique([userId, date])
+}
+
+model MealScanItem {
+  id          String   @id @default(cuid())
+  label       String
+  calories    Int
+  confidence  Float
+  scan        MealScan @relation(fields: [scanId], references: [id])
+  scanId      String
+}
+
+model MealScan {
+  id        String         @id @default(cuid())
+  user      User           @relation(fields: [userId], references: [id])
+  userId    String
+  createdAt DateTime       @default(now())
+  imageUrl  String?
+  accepted  Boolean        @default(false)
+  items     MealScanItem[]
+}
+
+model NotificationToken {
+  id        String   @id @default(cuid())
+  user      User     @relation(fields: [userId], references: [id])
+  userId    String
+  token     String
+  platform  String   // web, ios, android, whatsapp
+  createdAt DateTime @default(now())
+  @@unique([userId, token])
+}
+
+model Subscription {
+  id                String   @id @default(cuid())
+  user              User     @relation(fields: [userId], references: [id])
+  userId            String
+  provider          String   // stripe, paypal
+  status            SubscriptionStatus
+  currentPeriodEnd  DateTime?
+  customerId        String?
+  subscriptionId    String?
+  createdAt         DateTime @default(now())
+}
+
+model CheatDay {
+  id       String   @id @default(cuid())
+  user     User     @relation(fields: [userId], references: [id])
+  userId   String
+  date     DateTime
+  active   Boolean  @default(true)
+  @@unique([userId, date])
+}
